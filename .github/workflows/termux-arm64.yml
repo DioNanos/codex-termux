@@ -1,0 +1,29 @@
+name: Build Codex for Termux ARM64
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: termux/termux-packages
+          ref: 9da943410bf40d504b087934436a49d5aa7d7d3e
+          persist-credentials: false
+      - name: Make room for Rust and V8
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+          df -h .
+      - name: Cross-compile upstream 0.177.3 with the Termux patches
+        run: |
+          grep -Fx 'TERMUX_PKG_VERSION="0.177.3"' packages/codex/build.sh
+          ./scripts/run-docker.sh ./build-package.sh -I -a aarch64 codex
+          test -s output/codex_0.177.3_aarch64.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codex-termux-aarch64
+          path: output/codex_0.177.3_aarch64.deb
+          if-no-files-found: error
